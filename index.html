@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lunaire — James Loba Ciné Club</title>
+<style>
+:root{--bg:#0A0705;--s:#181210;--b:#2c221a;--g:#D9A441;--t:#E8DFD0;--m:#B3A898;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--t);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+.b{min-height:44px;border-radius:22px;border:1px solid #6b5a3d;background:transparent;padding:0 14px;font-size:14px;cursor:pointer;display:inline-flex;align-items:center}
+.b.g{background:var(--g);border:0;color:#1a1208;font-weight:500;justify-content:center}
+.b.r{color:#F0A090}
+input[type=text]{min-height:44px;box-sizing:border-box;border-radius:22px;border:1px solid #3a2d1c;background:var(--s);padding:0 16px}
+.scr{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;box-sizing:border-box;text-align:center;background:radial-gradient(ellipse at 50% 35%,#3a2d1c 0%,#15100b 50%,#0A0705 100%)}
+.scr>.w{width:min(320px,100%)}
+.scr h1{margin:0;font-family:Georgia,serif;font-size:46px;letter-spacing:.25em;padding-left:.25em;color:var(--g);font-weight:600}
+.scr h2{margin:0;font-family:Georgia,serif;font-size:28px;font-weight:600;color:var(--g)}
+.wl small{display:block;font-size:12px;letter-spacing:.35em;color:var(--m);margin-bottom:10px}
+.wl strong{display:block;font-family:Georgia,serif;font-size:38px;line-height:1.15;letter-spacing:.06em;color:var(--t);font-weight:600}
+.scr p{margin:0;color:var(--m);max-width:320px;line-height:1.5;font-size:14px}
+.er{color:#F0A090;font-size:13px;min-height:16px}
+#app{height:100%;display:grid;grid-template-rows:70fr 30fr}
+@media(min-width:820px){#app{grid-template-rows:none;grid-template-columns:70fr 30fr}}
+#film{display:flex;flex-direction:column;min-height:0;min-width:0;background:#000}
+#bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 10px;font-size:13px;color:var(--m)}
+#stage{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}
+#v{width:100%;height:100%;object-fit:contain;background:#000}
+#hint{position:absolute;text-align:center;color:var(--g);padding:16px;pointer-events:none;max-width:300px;line-height:1.5;font-size:14px}
+#st{color:#F0A090;font-size:12px;line-height:1.4;padding:0 10px}
+#st:empty{display:none}
+#ctl{display:flex;gap:6px;flex-wrap:wrap;padding:6px 8px;align-items:center;background:#0f0b08}
+#ctl .b{min-height:40px;padding:0 12px;font-size:13px}
+#seek{flex:1;min-width:90px;accent-color:#D9A441}
+#side{position:relative;min-height:0;min-width:0;padding:8px;box-sizing:border-box}
+#tiles{height:100%;display:grid;gap:8px;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr)}
+@media(min-width:820px){#tiles{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr)}}
+.tile{position:relative;min-height:0;min-width:0;background:var(--s);border:2px solid var(--b);border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;transition:border-color .2s}
+.tile.sp{border-color:var(--g)}
+.tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.av{position:relative;width:44px;height:44px;border-radius:50%;background:#3a2d1c;color:var(--g);display:flex;align-items:center;justify-content:center;font-size:18px}
+@keyframes rp{0%{transform:scale(1);opacity:.7}100%{transform:scale(2.3);opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+.tile.sp.nc .av::before,.tile.sp.nc .av::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--g);animation:rp 1.5s ease-out infinite}
+.tile.sp.nc .av::after{animation-delay:.75s}
+}
+.lb{position:absolute;left:6px;right:6px;bottom:4px;display:flex;justify-content:space-between;font-size:11px;text-shadow:0 1px 2px #000}
+.mod{position:absolute;top:4px;right:4px;display:flex;gap:4px}
+.mod button{min-height:32px;border-radius:16px;border:0;background:#000a;color:var(--t);font-size:11px;padding:0 8px}
+#chat{position:absolute;inset:0;background:var(--bg);padding:8px;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;z-index:2}
+#log{flex:1;overflow:auto;font-size:13px;line-height:1.5}
+#log b{color:var(--g);font-weight:500}#log i{color:var(--m);font-style:normal;font-size:11px}
+#cm{display:flex;gap:8px}#cm input{flex:1;min-width:0}
+</style>
+</head>
+<body>
+<div class="scr" id="s1">
+<h1>LUNAIRE</h1>
+<div class="wl w"><small>BIENVENUE DANS</small><strong>JAMES LOBA CINÉ CLUB</strong></div>
+<p>Salle ciné privée : un film partagé, jusqu’à 6 personnes en vidéo.</p>
+<button class="b g w" id="go" disabled>Entrer</button>
+<div class="er" id="lm">Connexion…</div>
+</div>
+<div class="scr" id="s2" hidden>
+<h2>Accueil</h2>
+<input type="text" class="w" id="nm" maxlength="20" placeholder="Votre pseudo" aria-label="Pseudo">
+<button class="b g w" id="mk">Créer une salle</button>
+<p>ou rejoignez vos amis</p>
+<input type="text" class="w" id="cd" maxlength="12" placeholder="Code de la salle" aria-label="Code de la salle">
+<button class="b w" id="jn" style="justify-content:center">Rejoindre</button>
+<div class="er" id="lm2"></div>
+</div>
+<div class="scr" id="s3" hidden>
+<h2>Créer une salle</h2>
+<input type="text" class="w" id="rn" maxlength="30" placeholder="Nom de la salle (ex. Soirée ciné)" aria-label="Nom de la salle">
+<p>6 personnes maximum, vous compris. Un code d’invitation sera généré.</p>
+<button class="b g w" id="cr">Créer la salle</button>
+<button class="b w" id="bk" style="justify-content:center">Retour</button>
+<div class="er" id="lm3"></div>
+</div>
+<div id="app" hidden>
+<section id="film">
+<div id="bar"><span id="rm"></span><button class="b" id="inv" style="min-height:36px">Copier l’invitation</button></div>
+<div id="stage"><video id="v" playsinline></video><div id="hint"></div></div>
+<div id="st"></div>
+<div id="ctl">
+<label class="b" for="f" id="fl">Ouvrir un film</label><input type="file" id="f" accept="video/*" hidden>
+<button class="b g" id="pp">Lire</button>
+<input type="range" id="seek" min="0" max="1000" value="0" aria-label="Progression">
+<button class="b" id="fs">Plein écran</button>
+<button class="b" id="mic">Activer le micro</button><button class="b" id="cam">Activer la caméra</button>
+<button class="b" id="ct">Chat</button><button class="b r" id="lv">Quitter</button>
+</div>
+</section>
+<aside id="side">
+<div id="tiles"></div>
+<div id="chat" hidden><div id="log"></div><div id="cm"><input type="text" id="tx" maxlength="300" placeholder="Message" aria-label="Message"><button class="b g" id="sd">Envoyer</button></div></div>
+</aside>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),v=$("v");
+let code="",name="",host=false,peer=null,hc=null,myId="",micOn=false,camOn=false,unread=0,AC=null,roster=[],film=null,dm=null,mms=new MediaStream(),inApp=false;
+const conns={},calls={},filmCalls={},rs={},an={},tiles={},mine={a:null,v:null};
+const show=id=>["s1","s2","s3"].forEach(s=>$(s).hidden=s!==id);
+const status=t=>{$("st").textContent=t};
+const err=t=>["lm2","lm3"].forEach(i=>$(i).textContent=t);
+if(location.hash)$("cd").value=decodeURIComponent(location.hash.slice(1)).toUpperCase();
+$("go").disabled=false;$("lm").textContent="";
+$("go").onclick=()=>show("s2");$("mk").onclick=()=>{err("");show("s3")};$("bk").onclick=()=>show("s2");
+const ac=()=>{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();return AC};
+function dummy(){if(dm)return dm;const c=ac(),d=c.createMediaStreamDestination(),cv=document.createElement("canvas");cv.width=cv.height=16;const x=cv.getContext("2d");x.fillRect(0,0,16,16);setInterval(()=>x.fillRect(0,0,16,16),1000);dm=new MediaStream([d.stream.getAudioTracks()[0],cv.captureStream(5).getVideoTracks()[0]]);return dm}
+function pushMedia(){const d=dummy();for(const id in calls){const pc=calls[id].peerConnection;if(!pc)continue;pc.getSenders().forEach(s=>{if(!s.track)return;const a=s.track.kind==="audio";try{s.replaceTrack(a?(mine.a||d.getAudioTracks()[0]):(mine.v||d.getVideoTracks()[0]))}catch(e){}})}}
+const upd=()=>{$("mic").textContent=!mine.a?"Activer le micro":micOn?"Micro":"Micro coupé";$("cam").textContent=!mine.v?"Activer la caméra":camOn?"Caméra":"Caméra coupée"};
+function sendSt(){if(host){const r=roster[0];if(r){r.mic=micOn;r.cam=camOn;bcRoster()}}else if(hc&&hc.open)hc.send({t:"st",mic:micOn,cam:camOn})}
+async function getMedia(a,vd){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){status("Ce navigateur ne permet pas d’accéder à la caméra ou au micro. Ouvrez la page dans Safari ou Chrome.");return}
+ try{
+  const s=await navigator.mediaDevices.getUserMedia({audio:a,video:vd?{width:640,height:360,facingMode:"user"}:false});
+  s.getAudioTracks().forEach(t=>{mine.a=t;micOn=true});s.getVideoTracks().forEach(t=>{mine.v=t;camOn=true});
+  pushMedia();upd();status("");sendSt();render();
+ }catch(e){const n=e&&e.name;
+  status(n==="NotAllowedError"||n==="SecurityError"?"Accès refusé. Autorisez la caméra et le micro dans les réglages du navigateur (iPhone : Réglages > Safari > Caméra et Micro), puis touchez le bouton pour réessayer."
+  :n==="NotFoundError"?"Aucune caméra ou aucun micro détecté.":n==="NotReadableError"?"La caméra ou le micro est déjà utilisé par une autre application.":"Impossible d’activer la caméra ou le micro ("+n+").")}
+}
+const setMic=on=>{micOn=on;if(mine.a)mine.a.enabled=on;upd();sendSt()};
+const setCam=on=>{camOn=on;if(mine.v)mine.v.enabled=on;upd();sendSt()};
+$("mic").onclick=()=>{ac();mine.a?setMic(!micOn):getMedia(true,false)};
+$("cam").onclick=()=>{ac();mine.v?setCam(!camOn):getMedia(false,true)};
+function mineMS(){const w=[mine.a,mine.v].filter(Boolean),c=mms.getTracks();if(w.length!==c.length||w.some(t=>!c.includes(t)))mms=new MediaStream(w);return mms}
+function watch(k,ms){if(!ms.getAudioTracks().length||(an[k]&&an[k].s===ms))return;try{const c=ac(),a=c.createAnalyser();a.fftSize=256;c.createMediaStreamSource(ms).connect(a);an[k]={a,s:ms,buf:new Uint8Array(256)}}catch(e){}}
+function render(){
+ if(!inApp)return;
+ const ids=roster.map(r=>r.id);
+ for(const id in tiles)if(!ids.includes(id)){tiles[id].el.remove();delete tiles[id]}
+ roster.forEach(p=>{
+  let t=tiles[p.id];const isMe=p.id===myId;
+  if(!t){const el=document.createElement("div");el.className="tile";const vd=document.createElement("video");vd.autoplay=true;vd.playsInline=true;vd.muted=isMe;const av=document.createElement("div");av.className="av";const lb=document.createElement("div");lb.className="lb";const nm=document.createElement("span"),mc=document.createElement("span");lb.append(nm,mc);el.append(vd,av,lb);
+   if(host&&!isMe){const md=document.createElement("div");md.className="mod";[["Couper","mute"],["Exclure","kick"]].forEach(([l,a])=>{const b=document.createElement("button");b.textContent=l;b.onclick=()=>{const c=conns[p.id];if(!c)return;c.send({t:"mod",action:a});if(a==="kick")setTimeout(()=>c.close(),300)};md.append(b)});el.append(md)}
+   $("tiles").append(el);t=tiles[p.id]={el,vd,av,nm,mc,showV:false}}
+  const s=isMe?mineMS():rs[p.id];
+  if(s){if(t.vd.srcObject!==s)t.vd.srcObject=s;watch(isMe?"me":p.id,s)}
+  t.showV=!!s&&p.cam===true&&s.getVideoTracks().length>0;
+  t.vd.style.display=t.showV?"block":"none";
+  t.av.textContent=(p.name||"?")[0].toUpperCase();t.av.style.display=t.showV?"none":"flex";
+  t.nm.textContent=(p.name||"Invité")+(p.host?" ★":"")+(isMe?" (vous)":"");
+  t.mc.textContent=p.mic?"Micro":"Coupé";t.mc.style.color=p.mic?"#B3A898":"#E0705A";
+ });
+}
+setInterval(()=>{for(const id in tiles){const t=tiles[id],x=an[id===myId?"me":id];let sp=false;
+ if(x){x.a.getByteTimeDomainData(x.buf);let m=0;for(let i=0;i<x.buf.length;i++)m=Math.max(m,Math.abs(x.buf[i]-128));sp=m>9&&(id!==myId||micOn)}
+ t.el.classList.toggle("sp",sp);t.el.classList.toggle("nc",!t.showV)}},120);
+document.addEventListener("click",()=>{if(AC)ac();Object.values(tiles).forEach(t=>t.vd.play().catch(()=>{}))});
+function setupCall(id,c){calls[id]=c;c.on("stream",s=>{rs[id]=s;pushMedia();render()});c.on("close",()=>{delete calls[id];delete rs[id];render()})}
+function callPeer(id){setupCall(id,peer.call(id,dummy()))}
+function onCall(c){
+ if(c.metadata&&c.metadata.film){c.answer();c.on("stream",s=>{if(v.src)return;v.srcObject=s;$("hint").hidden=true;v.play().catch(()=>{$("hint").hidden=false;$("hint").textContent="Touchez l’écran pour lancer le film."})});c.on("close",()=>{if(!v.src){v.srcObject=null;$("hint").hidden=false;$("hint").textContent="La diffusion est terminée."}});return}
+ c.answer(dummy());setupCall(c.peer,c);
+}
+function bcRoster(){const m={t:"roster",list:roster};Object.values(conns).forEach(c=>c.open&&c.send(m));render()}
+const toAll=(m,except)=>Object.entries(conns).forEach(([k,c])=>{if(k!==except&&c.open)c.send(m)});
+function callFilm(id){try{filmCalls[id]=peer.call(id,film,{metadata:{film:true}})}catch(e){}}
+function startFilm(){
+ if(!host)return;
+ if(!v.captureStream){status("Ce navigateur ne peut pas diffuser le film (iPhone/Safari). Utilisez Chrome sur ordinateur ou Android comme hôte, ou demandez aux invités d’ouvrir le même fichier.");return}
+ try{film=v.captureStream()}catch(e){return}
+ for(const k in filmCalls){try{filmCalls[k].close()}catch(e){}delete filmCalls[k]}
+ Object.keys(conns).forEach(callFilm);
+}
+function hostData(c,d){const id=c.peer;
+ if(!d||typeof d!=="object")return;
+ if(d.t==="hello"){if(roster.length>=6){c.send({t:"full"});setTimeout(()=>c.close(),300);return}
+  conns[id]=c;roster.push({id,name:String(d.name||"Invité").slice(0,20),mic:false,cam:false,host:false});bcRoster();if(film)callFilm(id)}
+ else if(!conns[id])return;
+ else if(d.t==="st"){const r=roster.find(x=>x.id===id);if(r){r.mic=!!d.mic;r.cam=!!d.cam;bcRoster()}}
+ else if(d.t==="chat"){const r=roster.find(x=>x.id===id),m={t:"chat",name:r?r.name:"?",text:String(d.text).slice(0,300)};got(m);toAll(m,id)}
+}
+function guestData(d){
+ if(!d||typeof d!=="object")return;
+ if(d.t==="full")return fail("Salle pleine (6 personnes maximum).");
+ if(d.t==="roster"){roster=d.list;const idx=roster.findIndex(r=>r.id===myId);
+  if(!inApp)enterApp();
+  roster.forEach((r,i)=>{if(i<idx&&!calls[r.id])callPeer(r.id)});
+  for(const k in calls)if(!roster.some(r=>r.id===k)){calls[k].close();delete calls[k]}
+  render()}
+ else if(d.t==="chat")got(d);
+ else if(d.t==="mod"){if(d.action==="mute")setMic(false);if(d.action==="kick")leave("Vous avez été exclu de la salle.")}
+ else if(d.t==="sync")applySync(d);
+}
+function enterApp(){
+ inApp=true;["s1","s2","s3"].forEach(s=>$(s).hidden=true);$("app").hidden=false;
+ const r0=roster[0];$("rm").textContent=((r0&&r0.rn)||"Salle")+" · "+code;
+ if(host){$("hint").textContent="Ouvrez un film : il est diffusé à tous les participants, sans téléchargement."}
+ else{$("pp").hidden=$("seek").hidden=true;$("fl").textContent="Fichier (secours)";$("hint").textContent="L’hôte diffuse le film : il apparaîtra ici."}
+ upd();render();
+}
+function fail(t){[mine.a,mine.v].forEach(x=>x&&x.stop());mine.a=mine.v=null;try{peer&&peer.destroy()}catch(e){}peer=null;inApp=false;err(t);if(!$("app").hidden)location.reload();else show("s2")}
+async function enter(h,c){
+ name=$("nm").value.trim().slice(0,20)||"Invité";code=c;host=h;err("");
+ if(typeof Peer==="undefined")return err("Service de connexion indisponible. Vérifiez votre réseau.");
+ ac();await getMedia(true,true);
+ const rn=$("rn").value.trim().slice(0,30)||"Soirée ciné",hostId="jlcc-"+code.toLowerCase();
+ peer=h?new Peer(hostId):new Peer();
+ peer.on("call",onCall);
+ peer.on("error",e=>{if(e.type==="unavailable-id"&&h){try{peer.destroy()}catch(x){}return enter(true,"LUNE-"+Math.floor(1000+Math.random()*9000))}
+  if(e.type==="peer-unavailable")return fail("Salle introuvable ou hôte absent.");
+  if(!inApp)fail("Connexion impossible ("+e.type+").")});
+ peer.on("open",id=>{myId=id;
+  if(h){roster=[{id,name,mic:micOn,cam:camOn,host:true,rn}];peer.on("connection",c=>{c.on("data",d=>hostData(c,d));c.on("close",()=>{if(conns[c.peer]){delete conns[c.peer];roster=roster.filter(r=>r.id!==c.peer);bcRoster()}})});enterApp()}
+  else{hc=peer.connect(hostId,{reliable:true});hc.on("open",()=>{hc.send({t:"hello",name});setTimeout(()=>{if(!inApp)fail("Connexion impossible : l’hôte ne répond pas.")},9000)});hc.on("data",guestData);hc.on("close",()=>{if(inApp)leave("La salle est fermée.")})}
+ });
+}
+$("cr").onclick=()=>enter(true,"LUNE-"+Math.floor(1000+Math.random()*9000));
+$("jn").onclick=()=>{const c=$("cd").value.trim().toUpperCase();c?enter(false,c):err("Entrez le code de la salle.")};
+$("inv").onclick=()=>{const u=location.href.split("#")[0]+"#"+code;navigator.clipboard?navigator.clipboard.writeText(u).then(()=>{$("inv").textContent="Copié"},()=>{$("inv").textContent=code}):($("inv").textContent=code)};
+function leave(msg){[mine.a,mine.v].forEach(t=>t&&t.stop());try{peer&&peer.destroy()}catch(e){}if(msg)alert(msg);location.reload()}
+$("lv").onclick=()=>leave("");
+$("f").onchange=e=>{const f=e.target.files[0];if(f){v.srcObject=null;v.src=URL.createObjectURL(f);$("hint").hidden=true}};
+v.addEventListener("loadeddata",startFilm);
+const bc=()=>{if(host&&v.src)toAll({t:"sync",t0:v.currentTime,playing:!v.paused,ts:Date.now()})};
+["play","pause","seeked"].forEach(ev=>v.addEventListener(ev,bc));
+setInterval(bc,3000);
+function applySync(d){if(host||!v.src)return;const lat=Math.min(2,Math.max(0,(Date.now()-d.ts)/1000)),t=d.t0+(d.playing?lat:0);
+ if(Math.abs(v.currentTime-t)>.7)v.currentTime=t;
+ if(d.playing&&v.paused)v.play().catch(()=>{$("hint").hidden=false;$("hint").textContent="Touchez l’écran pour lancer la lecture."});
+ if(!d.playing&&!v.paused)v.pause()}
+$("pp").onclick=()=>{if(!v.src)return;v.paused?v.play():v.pause()};
+v.addEventListener("play",()=>$("pp").textContent="Pause");v.addEventListener("pause",()=>$("pp").textContent="Lire");
+v.addEventListener("timeupdate",()=>{if(v.duration)$("seek").value=Math.round(v.currentTime/v.duration*1000)});
+$("seek").oninput=e=>{if(v.duration)v.currentTime=e.target.value/1000*v.duration};
+$("fs").onclick=()=>{try{const s=$("stage");(s.requestFullscreen||s.webkitRequestFullscreen||(()=>{})).call(s)}catch(e){}};
+v.addEventListener("click",()=>{if(!host&&v.paused&&(v.src||v.srcObject))v.play().catch(()=>{})});
+function line(n,t){const r=document.createElement("div"),b=document.createElement("b"),i=document.createElement("i");b.textContent=n+" ";i.textContent=new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+" ";r.append(b,i,document.createTextNode(t));$("log").append(r);$("log").scrollTop=1e9}
+function got(m){line(String(m.name).slice(0,20),String(m.text).slice(0,300));if($("chat").hidden){unread++;$("ct").textContent="Chat ("+unread+")"}}
+const send=()=>{const t=$("tx").value.trim();if(!t)return;$("tx").value="";line(name,t);if(host)toAll({t:"chat",name,text:t});else if(hc&&hc.open)hc.send({t:"chat",text:t})};
+$("sd").onclick=send;$("tx").onkeydown=e=>{if(e.key==="Enter")send()};
+$("ct").onclick=()=>{const open=$("chat").hidden;$("chat").hidden=!open;if(open)unread=0;$("ct").textContent="Chat"};
+})();
+</script>
+</body>
+</html>
