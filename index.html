@@ -82,7 +82,7 @@ input[type=text]{min-height:44px;box-sizing:border-box;border-radius:22px;border
 </div>
 <div id="app" hidden>
 <section id="film">
-<div id="bar"><span id="rm"></span><button class="b" id="inv" style="min-height:36px">Copier l’invitation</button></div>
+<div id="bar"><span id="rm"></span><button class="b" id="inv" style="min-height:36px">Inviter</button></div>
 <div id="stage"><video id="v" playsinline></video><div id="hint"></div></div>
 <div id="st"></div>
 <div id="ctl">
@@ -103,7 +103,7 @@ input[type=text]{min-height:44px;box-sizing:border-box;border-radius:22px;border
 <script>
 (()=>{
 const $=id=>document.getElementById(id),v=$("v");
-let code="",name="",host=false,peer=null,hc=null,myId="",micOn=false,camOn=false,unread=0,AC=null,roster=[],film=null,dm=null,mms=new MediaStream(),inApp=false;
+let code="",name="",host=false,peer=null,hc=null,myId="",micOn=false,camOn=false,unread=0,AC=null,roster=[],film=null,dm=null,mms=new MediaStream(),inApp=false,hostIdG="",rnG="",rj=0,rtry=0,resuming=false;
 const conns={},calls={},filmCalls={},rs={},an={},tiles={},mine={a:null,v:null};
 const show=id=>["s1","s2","s3"].forEach(s=>$(s).hidden=s!==id);
 const status=t=>{$("st").textContent=t};
@@ -182,7 +182,35 @@ function capFilm(){
  return new MediaStream([...cvF.captureStream(24).getVideoTracks(),...dstF.stream.getAudioTracks()]);
 }
 function keepAwake(){try{navigator.wakeLock&&navigator.wakeLock.request("screen").catch(()=>{})}catch(e){}}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&host&&film)keepAwake()});
+function revive(){
+ if(!peer||peer.destroyed)return;
+ if(peer.disconnected){try{peer.reconnect()}catch(e){}}
+ if(host&&film)keepAwake();
+ if(!host&&inApp&&(!hc||!hc.open))rejoin();
+}
+function rejoin(){
+ if(host||!inApp||!peer||peer.destroyed||rj)return;
+ rj=1;let n=0;status("Reconnexion à la salle…");
+ for(const k in calls){try{calls[k].close()}catch(e){}delete calls[k]}
+ const go=()=>{
+  if(!inApp){rj=0;return}
+  if(hc&&hc.open){rj=0;status("");return}
+  if(++n>30){rj=0;leave("La salle est fermée.");return}
+  if(peer.disconnected){try{peer.reconnect()}catch(e){}}
+  try{if(hc)hc.close()}catch(e){}
+  try{
+   hc=peer.connect(hostIdG,{reliable:true});
+   hc.on("open",()=>{hc.send({t:"hello",name});rj=0;status("")});
+   hc.on("data",guestData);
+   hc.on("close",()=>{if(inApp)setTimeout(rejoin,800)});
+  }catch(e){}
+  setTimeout(go,3000);
+ };
+ go();
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)revive()});
+window.addEventListener("pageshow",revive);
+window.addEventListener("online",revive);
 function startFilm(){
  if(!host)return;
  try{film=capFilm()}catch(e){console.error(e);film=null}
@@ -195,8 +223,8 @@ function startFilm(){
 }
 function hostData(c,d){const id=c.peer;
  if(!d||typeof d!=="object")return;
- if(d.t==="hello"){if(roster.length>=6){c.send({t:"full"});setTimeout(()=>c.close(),300);return}
-  conns[id]=c;roster.push({id,name:String(d.name||"Invité").slice(0,20),mic:false,cam:false,host:false});bcRoster();if(film)callFilm(id)}
+ if(d.t==="hello"){if(!roster.some(r=>r.id===id)&&roster.length>=6){c.send({t:"full"});setTimeout(()=>c.close(),300);return}
+  const oc=conns[id];roster=roster.filter(r=>r.id!==id);conns[id]=c;if(oc&&oc!==c){try{oc.close()}catch(e){}}roster.push({id,name:String(d.name||"Invité").slice(0,20),mic:false,cam:false,host:false});bcRoster();if(film)callFilm(id)}
  else if(!conns[id])return;
  else if(d.t==="st"){const r=roster.find(x=>x.id===id);if(r){r.mic=!!d.mic;r.cam=!!d.cam;bcRoster()}}
  else if(d.t==="chat"){const r=roster.find(x=>x.id===id),m={t:"chat",name:r?r.name:"?",text:String(d.text).slice(0,300)};got(m);toAll(m,id)}
@@ -214,32 +242,43 @@ function guestData(d){
  else if(d.t==="sync")applySync(d);
 }
 function enterApp(){
+ try{sessionStorage.setItem("lun",JSON.stringify({h:host?1:0,c:code,n:name,r:rnG,t:Date.now()}))}catch(e){}
  inApp=true;["s1","s2","s3"].forEach(s=>$(s).hidden=true);$("app").hidden=false;
  const r0=roster[0];$("rm").textContent=((r0&&r0.rn)||"Salle")+" · "+code;
  if(host){$("hint").textContent="Ouvrez un film : il est diffusé à tous les participants, sans téléchargement."}
  else{$("pp").hidden=$("seek").hidden=true;$("fl").textContent="Fichier (secours)";$("hint").textContent="L’hôte diffuse le film : il apparaîtra ici."}
  upd();render();
 }
-function fail(t){[mine.a,mine.v].forEach(x=>x&&x.stop());mine.a=mine.v=null;try{peer&&peer.destroy()}catch(e){}peer=null;inApp=false;err(t);if(!$("app").hidden)location.reload();else show("s2")}
-async function enter(h,c){
+function fail(t){try{sessionStorage.removeItem("lun")}catch(e){}[mine.a,mine.v].forEach(x=>x&&x.stop());mine.a=mine.v=null;try{peer&&peer.destroy()}catch(e){}peer=null;inApp=false;err(t);if(!$("app").hidden)location.reload();else show("s2")}
+async function enter(h,c,retry){
  name=$("nm").value.trim().slice(0,20)||"Invité";code=c;host=h;err("");
  if(typeof Peer==="undefined")return err("Service de connexion indisponible. Vérifiez votre réseau.");
- ac();await getMedia(true,true);
- const rn=$("rn").value.trim().slice(0,30)||"Soirée ciné",hostId="jlcc-"+code.toLowerCase();
+ ac();if(!retry)await getMedia(true,true);
+ const rn=$("rn").value.trim().slice(0,30)||"Soirée ciné",hostId="jlcc-"+code.toLowerCase();rnG=rn;hostIdG=hostId;
  peer=h?new Peer(hostId):new Peer();
  peer.on("call",onCall);
- peer.on("error",e=>{if(e.type==="unavailable-id"&&h){try{peer.destroy()}catch(x){}return enter(true,"LUNE-"+Math.floor(1000+Math.random()*9000))}
-  if(e.type==="peer-unavailable")return fail("Salle introuvable ou hôte absent.");
-  if(!inApp)fail("Connexion impossible ("+e.type+").")});
- peer.on("open",id=>{myId=id;
-  if(h){roster=[{id,name,mic:micOn,cam:camOn,host:true,rn}];peer.on("connection",c=>{c.on("data",d=>hostData(c,d));c.on("close",()=>{if(conns[c.peer]){delete conns[c.peer];roster=roster.filter(r=>r.id!==c.peer);bcRoster()}})});enterApp()}
-  else{hc=peer.connect(hostId,{reliable:true});hc.on("open",()=>{hc.send({t:"hello",name});setTimeout(()=>{if(!inApp)fail("Connexion impossible : l’hôte ne répond pas.")},9000)});hc.on("data",guestData);hc.on("close",()=>{if(inApp)leave("La salle est fermée.")})}
+ peer.on("error",e=>{
+  if(e.type==="unavailable-id"&&h){
+   if(inApp){setTimeout(()=>{try{peer.reconnect()}catch(x){}},2500);return}
+   if(resuming&&rtry<20){rtry++;status("Reprise de la salle…");try{peer.destroy()}catch(x){}return setTimeout(()=>enter(true,code,true),3000)}
+   try{peer.destroy()}catch(x){}return enter(true,"LUNE-"+Math.floor(1000+Math.random()*9000),true)}
+  if(e.type==="peer-unavailable"){if(inApp)return;return fail("Salle introuvable ou hôte absent.")}
+  if(inApp){if(peer&&peer.disconnected&&!peer.destroyed)setTimeout(()=>{try{peer.reconnect()}catch(x){}},3000);return}
+  fail("Connexion impossible ("+e.type+").")});
+ peer.on("disconnected",()=>{if(inApp&&peer&&!peer.destroyed)setTimeout(()=>{try{peer.reconnect()}catch(x){}},1500)});
+ peer.on("open",id=>{myId=id;resuming=false;if(inApp){if(!host)rejoin();return}
+  if(h){roster=[{id,name,mic:micOn,cam:camOn,host:true,rn}];peer.on("connection",c=>{c.on("data",d=>hostData(c,d));c.on("close",()=>{if(conns[c.peer]===c){delete conns[c.peer];roster=roster.filter(r=>r.id!==c.peer);bcRoster()}})});enterApp()}
+  else{hc=peer.connect(hostId,{reliable:true});hc.on("open",()=>{hc.send({t:"hello",name});setTimeout(()=>{if(!inApp)fail("Connexion impossible : l’hôte ne répond pas.")},9000)});hc.on("data",guestData);hc.on("close",()=>{if(inApp)setTimeout(rejoin,800)})}
  });
 }
 $("cr").onclick=()=>enter(true,"LUNE-"+Math.floor(1000+Math.random()*9000));
 $("jn").onclick=()=>{const c=$("cd").value.trim().toUpperCase();c?enter(false,c):err("Entrez le code de la salle.")};
-$("inv").onclick=()=>{const u=location.href.split("#")[0]+"#"+code;navigator.clipboard?navigator.clipboard.writeText(u).then(()=>{$("inv").textContent="Copié"},()=>{$("inv").textContent=code}):($("inv").textContent=code)};
-function leave(msg){[mine.a,mine.v].forEach(t=>t&&t.stop());try{peer&&peer.destroy()}catch(e){}if(msg)alert(msg);location.reload()}
+$("inv").onclick=async()=>{const u=location.href.split("#")[0]+"#"+code;
+ if(navigator.share){try{await navigator.share({title:"LUNAIRE — James Loba Ciné Club",text:"Rejoins ma salle ciné ! Code : "+code,url:u});return}catch(e){if(e&&e.name==="AbortError")return}}
+ navigator.clipboard?navigator.clipboard.writeText(u).then(()=>{$("inv").textContent="Copié"},()=>{$("inv").textContent=code}):($("inv").textContent=code)};
+try{const sv=JSON.parse(sessionStorage.getItem("lun")||"null");
+ if(sv&&sv.c&&Date.now()-sv.t<1200000){$("nm").value=sv.n||"";if($("rn"))$("rn").value=sv.r||"";rtry=0;resuming=true;enter(!!sv.h,sv.c)}}catch(e){}
+function leave(msg){try{sessionStorage.removeItem("lun")}catch(e){}[mine.a,mine.v].forEach(t=>t&&t.stop());try{peer&&peer.destroy()}catch(e){}if(msg)alert(msg);location.reload()}
 $("lv").onclick=()=>leave("");
 $("f").onchange=e=>{const f=e.target.files[0];if(f){v.srcObject=null;v.src=URL.createObjectURL(f);$("hint").hidden=true}};
 v.addEventListener("loadeddata",startFilm);
