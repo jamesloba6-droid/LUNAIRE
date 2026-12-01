@@ -14,7 +14,7 @@ button,input{font:inherit;color:inherit}
 .b.g{background:var(--g);border:0;color:#1a1208;font-weight:500;justify-content:center}
 .b.r{color:#F0A090}
 input[type=text]{min-height:44px;box-sizing:border-box;border-radius:22px;border:1px solid #3a2d1c;background:var(--s);padding:0 16px}
-.scr{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;box-sizing:border-box;text-align:center;background:radial-gradient(ellipse at 50% 35%,#3a2d1c 0%,#15100b 50%,#0A0705 100%)}
+.scr{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;box-sizing:border-box;text-align:center;background:transparent;position:relative;z-index:1;text-shadow:0 2px 14px #000}
 .scr>.w{width:min(320px,100%)}
 .scr h1{margin:0;font-family:Georgia,serif;font-size:46px;letter-spacing:.25em;padding-left:.25em;color:var(--g);font-weight:600}
 .scr h2{margin:0;font-family:Georgia,serif;font-size:28px;font-weight:600;color:var(--g)}
@@ -53,9 +53,19 @@ input[type=text]{min-height:44px;box-sizing:border-box;border-radius:22px;border
 #log{flex:1;overflow:auto;font-size:13px;line-height:1.5}
 #log b{color:var(--g);font-weight:500}#log i{color:var(--m);font-style:normal;font-size:11px}
 #cm{display:flex;gap:8px}#cm input{flex:1;min-width:0}
+#gx{position:fixed;inset:0;overflow:hidden;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 50% 30%,#1b1326 0%,#0b0710 55%,#040207 100%)}
+#gx::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,#0009 0%,#0000 70%)}
+#gx .gl{position:absolute;transform:translate(-50%,-50%)}
+#gx .gl canvas{width:100%;height:auto;display:block;animation:gs 420s linear infinite}
+#gx .sf{position:absolute;inset:0;width:100%;height:100%;animation:tw 6s ease-in-out infinite alternate}
+#gx .sf.b{animation-duration:9s;animation-delay:-3s}
+@keyframes gs{to{transform:rotate(360deg)}}
+@keyframes tw{from{opacity:1}to{opacity:.45}}
+@media (prefers-reduced-motion:reduce){#gx *{animation:none!important}}
 </style>
 </head>
 <body>
+<div id="gx" aria-hidden="true"></div>
 <div class="scr" id="s1">
 <h1>LUNAIRE</h1>
 <div class="wl w"><small>BIENVENUE DANS</small><strong>JAMES LOBA CINÉ CLUB</strong></div>
@@ -68,14 +78,16 @@ input[type=text]{min-height:44px;box-sizing:border-box;border-radius:22px;border
 <input type="text" class="w" id="nm" maxlength="20" placeholder="Votre pseudo" aria-label="Pseudo">
 <button class="b g w" id="mk">Créer une salle</button>
 <p>ou rejoignez vos amis</p>
-<input type="text" class="w" id="cd" maxlength="12" placeholder="Code de la salle" aria-label="Code de la salle">
+<input type="text" class="w" id="cd" maxlength="20" placeholder="Code de la salle" aria-label="Code de la salle">
 <button class="b w" id="jn" style="justify-content:center">Rejoindre</button>
 <div class="er" id="lm2"></div>
 </div>
 <div class="scr" id="s3" hidden>
 <h2>Créer une salle</h2>
 <input type="text" class="w" id="rn" maxlength="30" placeholder="Nom de la salle (ex. Soirée ciné)" aria-label="Nom de la salle">
-<p>6 personnes maximum, vous compris. Un code d’invitation sera généré.</p>
+<input type="text" class="w" id="cc" maxlength="20" placeholder="Code de la salle (ex. CINE-JAMES)" aria-label="Code de la salle" autocapitalize="characters" autocomplete="off">
+<button class="b w" id="sc" style="justify-content:center">Partager ce code à mes amis</button>
+<p>6 personnes maximum, vous compris. Choisis un code de 4 à 20 lettres ou chiffres et envoie-le avant de créer la salle : tes amis patienteront jusqu’à ton arrivée. Laisse vide pour un code aléatoire.</p>
 <button class="b g w" id="cr">Créer la salle</button>
 <button class="b w" id="bk" style="justify-content:center">Retour</button>
 <div class="er" id="lm3"></div>
@@ -103,11 +115,40 @@ input[type=text]{min-height:44px;box-sizing:border-box;border-radius:22px;border
 <script>
 (()=>{
 const $=id=>document.getElementById(id),v=$("v");
-let code="",name="",host=false,peer=null,hc=null,myId="",micOn=false,camOn=false,unread=0,AC=null,roster=[],film=null,dm=null,mms=new MediaStream(),inApp=false,hostIdG="",rnG="",rj=0,rtry=0,resuming=false;
+let code="",name="",host=false,peer=null,hc=null,myId="",micOn=false,camOn=false,unread=0,AC=null,roster=[],film=null,dm=null,mms=new MediaStream(),inApp=false,hostIdG="",rnG="",rj=0,rtry=0,resuming=false,customCode=false,wt=0,waiting=false;
 const conns={},calls={},filmCalls={},rs={},an={},tiles={},mine={a:null,v:null};
 const show=id=>["s1","s2","s3"].forEach(s=>$(s).hidden=s!==id);
 const status=t=>{$("st").textContent=t};
 const err=t=>["lm2","lm3"].forEach(i=>$(i).textContent=t);
+function normCode(v){return String(v).toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,20)}
+try{(function(){
+ const gx=$("gx"),u=Math.min(innerWidth,720),rnd=(a,b)=>a+Math.random()*(b-a),gau=()=>(Math.random()+Math.random()+Math.random()-1.5)/1.5;
+ function stars(n,cls){const c=document.createElement("canvas"),d=Math.min(2,devicePixelRatio||1);c.width=Math.round(innerWidth*d);c.height=Math.round(innerHeight*d);c.className="sf "+cls;const x=c.getContext("2d");
+  for(let i=0;i<n;i++){x.globalAlpha=rnd(.2,.95);x.fillStyle=Math.random()<.25?"#FFE9B8":"#fff";x.beginPath();x.arc(Math.random()*c.width,Math.random()*c.height,rnd(.4,1.3)*d,0,7);x.fill()}
+  gx.appendChild(c)}
+ function mk(S,o){
+  const c=document.createElement("canvas");c.width=c.height=S;const x=c.getContext("2d"),R=S/2;
+  x.translate(R,R);x.rotate(o.tilt);x.scale(1,o.flat);
+  const g=x.createRadialGradient(0,0,0,0,0,R);
+  g.addColorStop(0,o.core+"ff");g.addColorStop(.06,o.core+"aa");g.addColorStop(.25,o.arm+"33");g.addColorStop(.6,o.arm+"0f");g.addColorStop(1,o.arm+"00");
+  x.fillStyle=g;x.beginPath();x.arc(0,0,R,0,7);x.fill();
+  x.globalCompositeOperation="lighter";
+  const N=Math.round(S*7);
+  for(let i=0;i<N;i++){
+   const t=Math.pow(Math.random(),1.5),r=t*R*.96,arm=Math.floor(Math.random()*o.arms)*(6.2832/o.arms),a=arm+t*o.twist*6.2832+gau()*(.45-.25*t);
+   x.globalAlpha=rnd(.12,.85)*(1-t*.5);
+   x.fillStyle=t<.2?o.core:(Math.random()<.2?"#fff":o.arm);
+   const z=rnd(.4,1.5)*(S/500+.5);
+   x.fillRect(Math.cos(a)*r+gau()*R*.03,Math.sin(a)*r+gau()*R*.03,z,z)}
+  return c}
+ stars(170,"a");stars(100,"b");
+ [{x:.82,y:.14,w:1.7,d:520,c:{core:"#FFE9B8",arm:"#D9A441",arms:2,twist:.75,tilt:.5,flat:.55}},
+  {x:.12,y:.82,w:1.25,d:380,rev:1,c:{core:"#F3DCFF",arm:"#8E5BD9",arms:3,twist:.9,tilt:-.6,flat:.7}},
+  {x:.1,y:.18,w:.8,d:640,c:{core:"#DDF0FF",arm:"#4A86E8",arms:2,twist:.6,tilt:1.1,flat:.45}},
+  {x:.9,y:.68,w:.65,d:460,rev:1,c:{core:"#FFDCD4",arm:"#E0707F",arms:2,twist:.8,tilt:-.2,flat:.8}},
+  {x:.55,y:.95,w:.5,d:700,c:{core:"#E8FFF6",arm:"#46C2A8",arms:2,twist:.7,tilt:.9,flat:.5}}
+ ].forEach(o=>{const w=document.createElement("div"),c=mk(Math.min(900,Math.round(u*o.w*1.5)),o.c);w.className="gl";w.style.cssText="left:"+o.x*100+"%;top:"+o.y*100+"%;width:"+Math.round(u*o.w)+"px";c.style.animationDuration=o.d+"s";if(o.rev)c.style.animationDirection="reverse";w.appendChild(c);gx.appendChild(w)})
+})()}catch(e){console.error(e)}
 if(location.hash)$("cd").value=decodeURIComponent(location.hash.slice(1)).toUpperCase();
 $("go").disabled=false;$("lm").textContent="";
 $("go").onclick=()=>show("s2");$("mk").onclick=()=>{err("");show("s3")};$("bk").onclick=()=>show("s2");
@@ -182,6 +223,19 @@ function capFilm(){
  return new MediaStream([...cvF.captureStream(24).getVideoTracks(),...dstF.stream.getAudioTracks()]);
 }
 function keepAwake(){try{navigator.wakeLock&&navigator.wakeLock.request("screen").catch(()=>{})}catch(e){}}
+async function shareCode(cd,btn){const u=location.href.split("#")[0]+"#"+cd;
+ if(navigator.share){try{await navigator.share({title:"LUNAIRE — James Loba Ciné Club",text:"Rejoins ma salle ciné ! Code : "+cd,url:u});return}catch(e){if(e&&e.name==="AbortError")return}}
+ const old=btn.textContent,ok=t=>{btn.textContent=t;setTimeout(()=>{btn.textContent=old},2500)};
+ navigator.clipboard?navigator.clipboard.writeText(u).then(()=>ok("Copié"),()=>ok(cd)):ok(cd)}
+function cancelWait(){waiting=false;wt=999;try{peer&&peer.destroy()}catch(e){}peer=null;$("jn").textContent="Rejoindre";err("")}
+function dial(first){
+ if(!first&&(!waiting||!peer||peer.destroyed||inApp))return;
+ try{if(hc)hc.close()}catch(e){}
+ hc=peer.connect(hostIdG,{reliable:true});
+ hc.on("open",()=>{waiting=false;wt=0;$("jn").textContent="Rejoindre";hc.send({t:"hello",name});setTimeout(()=>{if(!inApp)fail("Connexion impossible : l’hôte ne répond pas.")},9000)});
+ hc.on("data",guestData);
+ hc.on("close",()=>{if(inApp)setTimeout(rejoin,800)});
+}
 function revive(){
  if(!peer||peer.destroyed)return;
  if(peer.disconnected){try{peer.reconnect()}catch(e){}}
@@ -242,6 +296,7 @@ function guestData(d){
  else if(d.t==="sync")applySync(d);
 }
 function enterApp(){
+ $("gx").hidden=true;
  try{sessionStorage.setItem("lun",JSON.stringify({h:host?1:0,c:code,n:name,r:rnG,t:Date.now()}))}catch(e){}
  inApp=true;["s1","s2","s3"].forEach(s=>$(s).hidden=true);$("app").hidden=false;
  const r0=roster[0];$("rm").textContent=((r0&&r0.rn)||"Salle")+" · "+code;
@@ -249,7 +304,7 @@ function enterApp(){
  else{$("pp").hidden=$("seek").hidden=true;$("fl").textContent="Fichier (secours)";$("hint").textContent="L’hôte diffuse le film : il apparaîtra ici."}
  upd();render();
 }
-function fail(t){try{sessionStorage.removeItem("lun")}catch(e){}[mine.a,mine.v].forEach(x=>x&&x.stop());mine.a=mine.v=null;try{peer&&peer.destroy()}catch(e){}peer=null;inApp=false;err(t);if(!$("app").hidden)location.reload();else show("s2")}
+function fail(t){waiting=false;try{$("jn").textContent="Rejoindre";sessionStorage.removeItem("lun")}catch(e){}[mine.a,mine.v].forEach(x=>x&&x.stop());mine.a=mine.v=null;try{peer&&peer.destroy()}catch(e){}peer=null;inApp=false;err(t);if(!$("app").hidden)location.reload();else show(host&&!resuming?"s3":"s2")}
 async function enter(h,c,retry){
  name=$("nm").value.trim().slice(0,20)||"Invité";code=c;host=h;err("");
  if(typeof Peer==="undefined")return err("Service de connexion indisponible. Vérifiez votre réseau.");
@@ -261,21 +316,23 @@ async function enter(h,c,retry){
   if(e.type==="unavailable-id"&&h){
    if(inApp){setTimeout(()=>{try{peer.reconnect()}catch(x){}},2500);return}
    if(resuming&&rtry<20){rtry++;status("Reprise de la salle…");try{peer.destroy()}catch(x){}return setTimeout(()=>enter(true,code,true),3000)}
+   if(customCode){return fail("Ce code est déjà utilisé. Choisis-en un autre.")}
    try{peer.destroy()}catch(x){}return enter(true,"LUNE-"+Math.floor(1000+Math.random()*9000),true)}
-  if(e.type==="peer-unavailable"){if(inApp)return;return fail("Salle introuvable ou hôte absent.")}
+  if(e.type==="peer-unavailable"){if(inApp)return;
+   if(!host&&wt<100){wt++;waiting=true;$("jn").textContent="Annuler l’attente";err("En attente de l’hôte… vous entrerez dès que la salle s’ouvre.");setTimeout(dial,3000);return}
+   return fail("Salle introuvable ou hôte absent.")}
   if(inApp){if(peer&&peer.disconnected&&!peer.destroyed)setTimeout(()=>{try{peer.reconnect()}catch(x){}},3000);return}
   fail("Connexion impossible ("+e.type+").")});
  peer.on("disconnected",()=>{if(inApp&&peer&&!peer.destroyed)setTimeout(()=>{try{peer.reconnect()}catch(x){}},1500)});
  peer.on("open",id=>{myId=id;resuming=false;if(inApp){if(!host)rejoin();return}
   if(h){roster=[{id,name,mic:micOn,cam:camOn,host:true,rn}];peer.on("connection",c=>{c.on("data",d=>hostData(c,d));c.on("close",()=>{if(conns[c.peer]===c){delete conns[c.peer];roster=roster.filter(r=>r.id!==c.peer);bcRoster()}})});enterApp()}
-  else{hc=peer.connect(hostId,{reliable:true});hc.on("open",()=>{hc.send({t:"hello",name});setTimeout(()=>{if(!inApp)fail("Connexion impossible : l’hôte ne répond pas.")},9000)});hc.on("data",guestData);hc.on("close",()=>{if(inApp)setTimeout(rejoin,800)})}
+  else{dial(true)}
  });
 }
-$("cr").onclick=()=>enter(true,"LUNE-"+Math.floor(1000+Math.random()*9000));
-$("jn").onclick=()=>{const c=$("cd").value.trim().toUpperCase();c?enter(false,c):err("Entrez le code de la salle.")};
-$("inv").onclick=async()=>{const u=location.href.split("#")[0]+"#"+code;
- if(navigator.share){try{await navigator.share({title:"LUNAIRE — James Loba Ciné Club",text:"Rejoins ma salle ciné ! Code : "+code,url:u});return}catch(e){if(e&&e.name==="AbortError")return}}
- navigator.clipboard?navigator.clipboard.writeText(u).then(()=>{$("inv").textContent="Copié"},()=>{$("inv").textContent=code}):($("inv").textContent=code)};
+$("cr").onclick=()=>{const raw=$("cc").value.trim(),c=normCode(raw);if(raw&&c.length<4)return err("Le code doit faire au moins 4 lettres ou chiffres.");customCode=!!raw;enter(true,raw?c:"LUNE-"+Math.floor(1000+Math.random()*9000))};
+$("sc").onclick=()=>{const c=normCode($("cc").value);if(c.length<4)return err("Choisis d’abord un code d’au moins 4 lettres ou chiffres.");$("cc").value=c;err("");shareCode(c,$("sc"))};
+$("jn").onclick=()=>{if(waiting){cancelWait();return}const c=normCode($("cd").value);if(c){wt=0;customCode=false;enter(false,c)}else err("Entrez le code de la salle.")};
+$("inv").onclick=()=>shareCode(code,$("inv"));
 try{const sv=JSON.parse(sessionStorage.getItem("lun")||"null");
  if(sv&&sv.c&&Date.now()-sv.t<1200000){$("nm").value=sv.n||"";if($("rn"))$("rn").value=sv.r||"";rtry=0;resuming=true;enter(!!sv.h,sv.c)}}catch(e){}
 function leave(msg){try{sessionStorage.removeItem("lun")}catch(e){}[mine.a,mine.v].forEach(t=>t&&t.stop());try{peer&&peer.destroy()}catch(e){}if(msg)alert(msg);location.reload()}
